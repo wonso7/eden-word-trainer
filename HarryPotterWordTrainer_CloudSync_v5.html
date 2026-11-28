@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Harry Potter Word Trainer</title>
+<style>
+:root{--ink:#26324a;--muted:#6d7890;--gold:#d9aa48;--purple:#5b4c91;--violet:#eee9fb;--cream:#fbf8f1;--green:#327a61;--red:#b84e55}
+*{box-sizing:border-box}
+body{margin:0;background:linear-gradient(135deg,#f8f5ec,#eee9f8);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);min-height:100vh}
+header{background:linear-gradient(120deg,#252f49,#4b3d78);color:#fff;padding:24px 18px 20px;text-align:center}
+header .magic{font-size:26px} header h1{font-family:Georgia,serif;margin:7px 0 5px;font-size:clamp(23px,4vw,34px)}header p{margin:0;color:#ddd7ef;font-size:14px}
+nav{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:14px}
+nav button,.btn{border:0;border-radius:12px;padding:11px 16px;background:#fff;color:var(--ink);font-weight:700;cursor:pointer;box-shadow:0 2px 8px #20204012}
+nav button.active,.btn.primary{background:var(--purple);color:white}
+nav button:hover,.btn:hover{transform:translateY(-1px)}
+main{max-width:1000px;margin:0 auto;padding:8px 16px 35px}
+.panel{background:#fff;border:1px solid #e5e0ef;border-radius:20px;padding:20px;margin:10px 0;box-shadow:0 8px 24px #34255c0b}
+h2{margin:0 0 10px;font-size:21px}h3{margin:12px 0 7px}
+.sub{color:var(--muted);font-size:14px}
+.hero{text-align:center;padding:30px 20px;background:linear-gradient(145deg,#fff,#f4efff)}
+.hero .big{font-size:42px}.hero h2{font-family:Georgia,serif;font-size:27px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+#homeWords{display:flex;flex-direction:column;gap:10px}
+.word-card{border:1px solid #e6e1ef;border-radius:15px;padding:14px;background:#fff}
+.home-word-row{display:grid;grid-template-columns:minmax(150px,230px) 1fr;gap:16px;align-items:center;border:1px solid #e6e1ef;border-radius:15px;padding:14px;background:#fff;margin:0}
+.home-word-left{border-right:1px solid #eee8f6;padding-right:14px}
+.home-word-right .quote{margin:0 0 10px}
+@media(max-width:600px){.home-word-row{grid-template-columns:1fr;gap:8px}.home-word-left{border-right:0;border-bottom:1px solid #eee8f6;padding:0 0 10px}.home-word-right .quote{margin-bottom:10px}}
+.word{font-size:21px;font-weight:800;color:#40366e}.star{color:#d29c2e}
+input,textarea,select{width:100%;border:1px solid #d9d5e5;border-radius:10px;padding:10px 11px;font:inherit;color:var(--ink);background:#fff;margin:4px 0 8px}
+textarea{min-height:78px;resize:vertical}
+label{font-weight:700;font-size:13px;display:block;margin-top:7px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.btn.secondary{background:#eee9f7;color:#4b3d78}.btn.danger{background:#fff0f0;color:#9b3b43}
+.pill{display:inline-block;background:#eee9f7;color:#4d4077;border-radius:999px;padding:4px 9px;font-size:12px;font-weight:700}
+.quote{background:#faf8fd;border-left:4px solid var(--gold);padding:10px 12px;border-radius:8px;margin:8px 0;font-size:14px;line-height:1.55}
+.quiz-question{font-size:22px;font-weight:800;text-align:center;margin:14px 0}
+.speak-card{background:#4472c4;color:#fff;border:2px solid #31568f;border-radius:18px;padding:18px 20px;text-align:center;margin:12px 0;font-size:clamp(23px,5vw,34px);line-height:1.45}
+.speak-word-card{width:min(100%,360px);margin:12px auto;font-size:clamp(30px,7vw,42px)}
+.speak-controls{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:10px 0 20px}
+.speak-controls .btn{min-width:110px;font-size:17px}
+.speak-highlight{font-weight:900;text-decoration:underline;text-underline-offset:4px}
+.speak-status{min-height:24px;font-weight:700;text-align:center;color:var(--green)}
+.speaking-panel{background:radial-gradient(circle at top right,#fff7df 0,transparent 35%),linear-gradient(145deg,#fff,#f4efff);border:1px solid #ded5f0;position:relative;overflow:hidden}
+.speaking-title{font-family:Georgia,serif;text-align:center;color:#44376d;margin:0 0 8px}
+.speaking-decor{display:flex;justify-content:center;gap:16px;align-items:center;color:#8d78ba;font-size:28px;margin:4px 0 12px}
+.speaking-card{background:linear-gradient(135deg,#fff,#f6f2ff);border:1px solid #dcd3ee;border-radius:18px;padding:20px 16px;text-align:center;box-shadow:0 5px 18px #44376d10}
+.speaking-word{font:700 clamp(30px,7vw,44px) Georgia,serif;color:#4a3b79}
+.speaking-sentence{font-size:clamp(18px,4.5vw,26px);line-height:1.6;color:#27324a}
+.batch-grid{display:grid;grid-template-columns:1fr;gap:10px}
+.batch-card{background:#fbf9ff;border:1px solid #e5def2;border-radius:14px;padding:12px}
+.review-note{background:#fff8e8;border:1px solid #ead7a7;border-radius:12px;padding:12px;color:#6e5623}
+@media(max-width:520px){.speak-card{padding:14px;font-size:23px}.speak-controls .btn{flex:1}}
+.option{display:block;width:100%;text-align:left;border:1px solid #ddd8e9;border-radius:12px;background:white;padding:12px;margin:7px 0;font-size:16px;cursor:pointer}
+.option:hover{border-color:var(--purple);background:#f8f5ff}.option.selected{border-color:var(--purple);background:#eee9fb}
+.feedback{padding:12px;border-radius:12px;margin:10px 0;font-weight:700}.feedback.ok{background:#e9f6ef;color:#27674d}.feedback.no{background:#fff0f0;color:#9c3943}
+.progress{height:9px;background:#e9e5f1;border-radius:99px;overflow:hidden;margin:10px 0}.progress div{height:100%;background:var(--gold);width:0;transition:width .3s}
+.hidden{display:none!important}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:10px}
+small{color:var(--muted)}
+@media(max-width:520px){.panel{padding:15px}.hero{padding:23px 14px}nav button{padding:9px 12px}}
+</style>
+</head>
+<body>
+<header><div class="magic">✨ 🪄 ✨</div><h1>Harry Potter Word Trainer</h1><p>Read · Remember · Challenge Yourself</p></header>
+<nav>
+<button class="active" data-page="home">🏠 Home</button>
+<button data-page="words">📝 Words</button>
+<button data-page="quiz">🎮 Quiz</button>
+<button data-page="results">🏆 Results</button>
+</nav>
+<div id="syncStatus" style="text-align:center;padding:0 12px 8px;font-size:13px;color:#6d7890">☁️ Cloud sync initializing…</div>
+<main>
+<section id="home" class="page">
+<div class="panel hero">
+<div class="big">📚</div><h2>Welcome, Eden, Young Wizard!</h2>
+<p>Your magical journey to becoming a wizard begins here! 오늘의 단어를 기억하고 5분 챌린지에 도전해 보세요.</p>
+<div class="actions" style="justify-content:center"><button class="btn primary" onclick="startSpeakingPractice()">Practice & Start Quiz ✨</button><button class="btn secondary" onclick="showPage('words')">Review Words</button></div>
+</div>
+<div class="panel"><h2>Today's 5 Words</h2><div id="homeWords" class="grid"></div></div>
+<div class="panel"><h2>📅 Learning Streak & Records</h2><div id="homeStats" class="sub"></div></div>
+</section>
+<section id="words" class="page hidden">
+<div class="panel"><h2>📝 Word Book</h2><p class="sub">기존 단어를 수정할 수 있어요. 새 단어 5개는 아래 입력 영역에 추가하세요.</p><div class="actions" style="margin:12px 0 16px"><button class="btn primary" onclick="saveWords()">💾 Save Changes (All Words)</button></div><div id="wordEditor"></div><div class="actions"><button class="btn primary" onclick="saveWords()">💾 Save Changes (All Words)</button><button class="btn secondary" onclick="resetWords()">Reset to Starter Set</button></div></div><div class="panel"><h2>✨ Add New Day’s 5 Words</h2><p class="sub">오늘 읽은 책에서 새 단어 5개를 입력하세요. 저장하면 기존 단어장에 누적됩니다.</p><div id="batchEditor" class="batch-grid"></div><div class="actions"><button class="btn primary" onclick="addNewBatch()">Add 5 Words to Word Book</button></div><div id="batchStatus" class="sub"></div></div>
+</section>
+<section id="speaking" class="page hidden"><div class="panel"><h2>🗣️ Speaking Practice</h2><div id="speakingArea"></div></div></section>
+<section id="quiz" class="page hidden">
+<div class="panel"><h2>🎮 Today's Quiz</h2><div id="quizArea"><p class="sub">퀴즈를 시작해 주세요.</p><button class="btn primary" onclick="startQuiz()">Start Quiz</button></div></div>
+</section>
+<section id="results" class="page hidden">
+<div class="panel"><h2>🏆 Learning Records</h2><div id="records"></div><div class="actions"><button class="btn secondary" onclick="clearRecords()">Clear Records</button></div></div>
+</section>
+</main>
+<footer>Made for a young wizard's reading adventure ✨ · Data is saved locally and synced across devices</footer>
+<script>
+const starter = [
+ {word:"ashen",pos:"adjective",meaning:"잿빛의, 창백한",sentence:"Uncle Vernon, still ashen-faced but looking very angry, moved into the firelight.",sentenceMeaning:"버논 삼촌은 여전히 창백한 얼굴이었지만 몹시 화가 난 듯 보이며 불빛 속으로 들어갔다.",core:false},
+ {word:"beak",pos:"noun",meaning:"새의 부리",sentence:"Hagrid rolled up the note, gave it to the owl, which clamped it in its beak.",sentenceMeaning:"해그리드는 편지를 말아서 올빼미에게 주었고, 올빼미는 그것을 부리로 꽉 물었다.",core:false},
+ {word:"ruffled",pos:"adjective",meaning:"깃털이 흐트러진, 헝클어진",sentence:"He pulled an owl – a real, live, rather ruffled-looking owl.",sentenceMeaning:"그는 올빼미 한 마리를 꺼냈다. 진짜 살아 있는, 꽤 깃털이 헝클어진 올빼미였다.",core:false},
+ {word:"scribble",pos:"verb",meaning:"휘갈겨 쓰다",sentence:"With his tongue between his teeth he scribbled a note that Harry could read upside down.",sentenceMeaning:"그는 혀를 이 사이에 끼운 채, 해리가 거꾸로도 읽을 수 있는 쪽지를 휘갈겨 썼다.",blankAnswer:"scribbled",core:false},
+ {word:"force",pos:"noun",meaning:"힘, 강한 힘",sentence:"'Gallopin' Gorgons, that reminds me,' said Hagrid, clapping a hand to his forehead with enough force to knock over a trolley horse.",sentenceMeaning:"'갤러핀 고르곤스, 그 생각이 났어!' 해그리드가 말하며, 수레를 끄는 말을 넘어뜨릴 만큼 세게 손으로 이마를 탁 쳤다.",core:true}
+];
+// Supabase cloud sync configuration (publishable key only; never use service-role keys in browser code)
+const SUPABASE_URL="https://oxntvpamgtjonxeyhqzp.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY="sb_publishable_uDVz5ZbOCpcMiGO6CB_GLg_p4pGHLxO";
+const CLOUD_TABLE="eden_app_data";
+const CLOUD_ROW_ID=1;
+let words=JSON.parse(localStorage.getItem("hpWords")||"null")||starter;
+const starterSentenceMeanings=Object.fromEntries(starter.map(w=>[w.word,w.sentenceMeaning]));
+words=words.map(w=>({...w,sentenceMeaning:w.sentenceMeaning||starterSentenceMeanings[w.word]||""}));
+let records=JSON.parse(localStorage.getItem("hpRecords")||"[]");
+let cloudSyncReady=false, cloudSyncBusy=false, cloudSyncTimer=null;
+function setSyncStatus(msg,kind='normal'){
+ const el=document.getElementById('syncStatus');if(!el)return;
+ el.textContent=msg;el.style.color=kind==='error'?'#b84e55':kind==='ok'?'#327a61':'#6d7890';
+}
+function cloudHeaders(extra={}){return {'apikey':SUPABASE_PUBLISHABLE_KEY,'Authorization':'Bearer '+SUPABASE_PUBLISHABLE_KEY,'Content-Type':'application/json',...extra};}
+async function cloudLoad(){
+ const url=`${SUPABASE_URL}/rest/v1/${CLOUD_TABLE}?id=eq.${CLOUD_ROW_ID}&select=id,data`;
+ const r=await fetch(url,{headers:cloudHeaders()});if(!r.ok)throw new Error('Cloud read failed ('+r.status+')');return await r.json();
+}
+async function cloudSave(){
+ if(cloudSyncBusy)return;cloudSyncBusy=true;
+ try{
+  const payload={words,records,congratsIndex:localStorage.getItem('hpCongratsIndex')||'0',savedAt:new Date().toISOString()};
+  const rows=await cloudLoad();
+  let response;
+  if(rows.length){response=await fetch(`${SUPABASE_URL}/rest/v1/${CLOUD_TABLE}?id=eq.${CLOUD_ROW_ID}`,{method:'PATCH',headers:cloudHeaders({'Prefer':'return=minimal'}),body:JSON.stringify({data:payload})});}
+  else{response=await fetch(`${SUPABASE_URL}/rest/v1/${CLOUD_TABLE}`,{method:'POST',headers:cloudHeaders({'Prefer':'return=minimal'}),body:JSON.stringify({id:CLOUD_ROW_ID,data:payload})});}
+  if(!response.ok)throw new Error('Cloud write failed ('+response.status+')');
+  setSyncStatus('☁️ Synced to cloud · '+new Date().toLocaleTimeString(),'ok');
+ }catch(e){setSyncStatus('⚠️ Cloud sync error. Saved on this device. '+e.message,'error');}
+ finally{cloudSyncBusy=false;}
+}
+function scheduleCloudSave(){if(!cloudSyncReady)return;clearTimeout(cloudSyncTimer);setSyncStatus('☁️ Saving changes…');cloudSyncTimer=setTimeout(cloudSave,450);}
+async function initializeCloudSync(){
+ setSyncStatus('☁️ Connecting to cloud…');
+ try{
+  const rows=await cloudLoad();
+  if(rows.length&&rows[0].data&&Array.isArray(rows[0].data.words)){
+   const cloud=rows[0].data;
+   words=cloud.words;records=Array.isArray(cloud.records)?cloud.records:[];
+   localStorage.setItem('hpCongratsIndex',String(cloud.congratsIndex||'0'));
+   localStorage.setItem('hpWords',JSON.stringify(words));localStorage.setItem('hpRecords',JSON.stringify(records));
+   setSyncStatus('☁️ Cloud data loaded · '+words.length+' words','ok');
+  }else{
+   // First-time migration: preserve existing local browser data and upload it to the cloud.
+   setSyncStatus('☁️ Uploading this device’s existing data…');
+   cloudSyncReady=true;await cloudSave();
+  }
+  cloudSyncReady=true;renderHome();
+ }catch(e){cloudSyncReady=false;setSyncStatus('⚠️ Cloud unavailable. Local-only mode. '+e.message,'error');}
+}
+const todayISO=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;};
+words.forEach(w=>{if(!w.dateAdded)w.dateAdded=todayISO();if(!w.lastReviewed)w.lastReviewed=w.dateAdded;});
+let quiz=[],idx=0,answers=[],currentChoice=null,answered=false,speakingIndex=0,speakingWordDone=false,speakingSentenceDone=false,quizWords=[],quizReviewWords=[],speakingWords=[];
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function saveData(){localStorage.setItem("hpWords",JSON.stringify(words));localStorage.setItem("hpRecords",JSON.stringify(records));scheduleCloudSave();}
+function showPage(id){document.querySelectorAll(".page").forEach(p=>p.classList.toggle("hidden",p.id!==id));document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===id));if(id==="home")renderHome();if(id==="words")renderEditor();if(id==="results")renderRecords();}
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>showPage(b.dataset.page));
+function coreWord(){return words.find(w=>w.core)||words[words.length-1];}
+function speakSentence(i){
+ if(!('speechSynthesis' in window)){alert('이 브라우저에서는 음성 듣기 기능을 지원하지 않습니다.');return;}
+ speechSynthesis.cancel();let utter=new SpeechSynthesisUtterance(words[i].sentence);utter.lang='en-GB';utter.rate=.82;speechSynthesis.speak(utter);
+}
+function speakWord(i){
+ if(!('speechSynthesis' in window)){alert('이 브라우저에서는 음성 듣기 기능을 지원하지 않습니다.');return;}
+ speechSynthesis.cancel();let utter=new SpeechSynthesisUtterance(words[i].word);utter.lang='en-GB';utter.rate=.82;speechSynthesis.speak(utter);
+}
+function renderHome(){
+ document.getElementById("homeWords").innerHTML=words.slice(-5).map(w=>`<div class="word-card"><div class="word">${esc(w.word)} ${w.core?'<span class="star">⭐</span>':''}</div><div class="sub">${esc(w.meaning)}</div><div class="actions"><button class="btn secondary" onclick="speakWord(${words.indexOf(w)})">🔊 Listen</button></div></div>`).join("");
+ let total=records.length,avg=total?Math.round(records.reduce((s,r)=>s+r.score,0)/total):0;
+ document.getElementById("homeStats").innerHTML=`퀴즈 완료: <b>${total}</b>회 · 평균 점수: <b>${avg}%</b> · ${total?`최근 기록: ${records[0].score}% (${records[0].date})`:"아직 기록이 없어요. 첫 퀴즈를 시작해 보세요!"}<div class="review-note" style="margin-top:12px">${dueWords().length?`🔁 복습할 단어 ${dueWords().length}개가 준비됐어요!`:`📅 단어는 5일마다 복습 대상으로 올라와요. 다음 복습까지 ${daysUntilNextReview()}일 남았어요.`}</div>`;
+}
+function renderEditor(){
+ document.getElementById("wordEditor").innerHTML=words.map((w,i)=>`<div class="word-card" style="margin:10px 0"><h3>${i+1}. ${esc(w.word)} ${w.core?'⭐':''} <span class="pill">${esc(w.dateAdded||'')}</span></h3><label>Word</label><input id="w${i}" value="${esc(w.word)}"><label>Meaning (Korean)</label><input id="m${i}" value="${esc(w.meaning)}"><label>Example sentence (Speaking Practice에서 사용)</label><textarea id="s${i}">${esc(w.sentence)}</textarea><label>Sentence meaning (Korean)</label><textarea id="sm${i}" placeholder="문장 전체의 한글 해석">${esc(w.sentenceMeaning||"")}</textarea><label>Part of speech</label><input id="p${i}" value="${esc(w.pos)}"><label><input type="radio" name="core" value="${i}" ${w.core?'checked':''} style="width:auto"> Set as Star Word</label><div class="actions"><button class="btn secondary" onclick="saveSingleWord(${i})">Save This Word</button></div></div>`).join("");
+ document.getElementById("batchEditor").innerHTML=Array.from({length:5},(_,i)=>`<div class="batch-card"><h3>New Word ${i+1}</h3><label>Word</label><input id="neww${i}" placeholder="English word"><label>Meaning (Korean)</label><input id="newm${i}" placeholder="한글 뜻"><label>Example sentence</label><textarea id="news${i}" placeholder="책에서 나온 문장"></textarea><label>Sentence meaning (Korean)</label><textarea id="newsm${i}" placeholder="문장 전체의 한글 해석"></textarea><label>Part of speech</label><input id="newp${i}" placeholder="noun / verb / adjective"><label><input type="radio" name="newcore" value="${i}" style="width:auto"> ⭐ Core Word</label></div>`).join("");
+}
+function readEditedWord(i){
+ return {...words[i],word:document.getElementById("w"+i).value.trim(),meaning:document.getElementById("m"+i).value.trim(),sentence:document.getElementById("s"+i).value.trim(),sentenceMeaning:document.getElementById("sm"+i).value.trim(),pos:document.getElementById("p"+i).value.trim()};
+}
+function saveSingleWord(i){
+ const edited=readEditedWord(i);
+ if(!edited.word||!edited.meaning||!edited.sentence||!edited.sentenceMeaning){alert('Please fill in the word, word meaning, example sentence, and sentence meaning.');return;}
+ const coreIndex=document.querySelector('input[name="core"]:checked')?.value;
+ if(coreIndex!==undefined)words=words.map((w,j)=>({...w,core:j===Number(coreIndex)}));
+ words[i]=edited;saveData();renderEditor();renderHome();alert('This word has been saved! ✨');
+}
+function saveWords(){
+ const coreIndex=document.querySelector('input[name="core"]:checked')?.value;
+ words=words.map((w,i)=>({...readEditedWord(i),core:coreIndex!==undefined?i===Number(coreIndex):w.core}));
+ if(words.some(w=>!w.word||!w.meaning||!w.sentence||!w.sentenceMeaning)){alert('Please fill in the word, word meaning, example sentence, and sentence meaning for all words.');return;}
+ saveData();renderEditor();renderHome();alert("Words saved! ✨");
+}
+function addNewBatch(){
+ const batchStamp=todayISO()+"-"+Date.now();
+ const coreChoice=document.querySelector('input[name="newcore"]:checked')?.value;
+ const batch=Array.from({length:5},(_,i)=>({word:document.getElementById('neww'+i).value.trim(),meaning:document.getElementById('newm'+i).value.trim(),sentence:document.getElementById('news'+i).value.trim(),sentenceMeaning:document.getElementById('newsm'+i).value.trim(),pos:document.getElementById('newp'+i).value.trim(),core:coreChoice===String(i),dateAdded:todayISO(),lastReviewed:todayISO(),batchId:batchStamp}));
+ if(batch.some(w=>!w.word||!w.meaning||!w.sentence||!w.sentenceMeaning)){alert('Please fill in the word, word meaning, example sentence, and sentence meaning for all 5 words.');return;}
+ if(batch.some(w=>words.some(old=>old.word.toLowerCase()===w.word.toLowerCase()))){alert('Some words already exist in your Word Book. Please check for duplicates.');return;}
+ if(batch.some(w=>w.core))words.forEach(w=>w.core=false);
+ words.push(...batch);saveData();renderEditor();renderHome();document.getElementById('batchStatus').textContent='✨ 5 new words added! Word Book total: '+words.length;alert('5 new words added to Word Book! ✨');
+}
+function resetWords(){if(confirm("Starter words로 되돌릴까요?")){words=starter.map(w=>({...w,dateAdded:todayISO(),lastReviewed:todayISO()}));saveData();renderEditor();renderHome();}}
+function latestBatch(){
+ const tagged=words.filter(w=>w.batchId);
+ if(tagged.length){const id=tagged[tagged.length-1].batchId;return words.filter(w=>w.batchId===id).slice(-5);}
+ const todayWords=words.filter(w=>w.dateAdded===todayISO());
+ return todayWords.length>=5?todayWords.slice(-5):words.slice(-5);
+}
+function todayBatch(){
+ const todayWords=words.filter(w=>w.dateAdded===todayISO());
+ return todayWords.length>=5?todayWords.slice(-5):latestBatch();
+}
+function startSpeakingPractice(){speakingWords=latestBatch();speakingIndex=0;speakingWordDone=false;speakingSentenceDone=false;showPage("speaking");renderSpeakingPractice();}
+function renderSpeakingPractice(){
+ const area=document.getElementById("speakingArea");
+ if(speakingIndex>=speakingWords.length){area.innerHTML=`<div class="speaking-panel panel" style="text-align:center;padding:24px"><div class="speaking-decor">✨ 📚 🪄</div><h2 class="speaking-title">Well done, young wizard!</h2><p>You've practiced all ${speakingWords.length} words!</p><h2 class="speaking-title">Okay, you seem ready! Shall we start the quiz?</h2><button class="btn primary" onclick="startQuiz()">Let's Start! 🎮</button></div>`;return;}
+ const w=speakingWords[speakingIndex];const wordIndex=words.indexOf(w);const highlighted=esc(w.sentence||'').replace(new RegExp(esc(w.word),'i'),'<span class="speak-highlight">$&</span>');
+ area.innerHTML=`<div class="speaking-panel panel"><div class="speaking-decor">✨ 🪄 📖</div><h2 class="speaking-title">Speaking Practice</h2><div class="sub" style="text-align:center">Word ${speakingIndex+1} of ${speakingWords.length}</div><div class="progress"><div style="width:${(speakingIndex/speakingWords.length)*100}%"></div></div>
+ <div class="speaking-card"><div class="sub">WORD</div><div class="speaking-word">${esc(w.word)} ${w.core?'⭐':''}</div><div class="sub">${esc(w.meaning)}</div><div class="speak-controls"><button class="btn secondary" onclick="speakWord(${wordIndex})">🔊 Listen</button><button class="btn ${speakingWordDone?'secondary':'primary'}" onclick="markSaidWord()">🎤 Speak ${speakingWordDone?'✓':''}</button></div></div>
+ <div class="speaking-card" style="margin-top:14px"><div class="sub">SENTENCE</div><div class="speaking-sentence">${highlighted}</div><div style="margin-top:10px;color:#6c5a8e;font-size:16px;line-height:1.6"><strong>🇰🇷 한국어 뜻</strong><br>${esc(w.sentenceMeaning||"한글 해석이 아직 입력되지 않았어요.")}</div><div class="speak-controls"><button class="btn secondary" onclick="speakSentence(${wordIndex})">🔊 Listen</button><button class="btn ${speakingSentenceDone?'secondary':'primary'}" onclick="markSaidSentence()">🎤 Speak ${speakingSentenceDone?'✓':''}</button></div></div>
+ <p class="speak-status">${speakingWordDone&&speakingSentenceDone?'Great! You practiced both!':'Listen first, then say the word and sentence aloud.'}</p><div class="actions" style="justify-content:center"><button class="btn primary" onclick="nextSpeakingWord()" ${speakingWordDone&&speakingSentenceDone?'':'disabled'}>${speakingIndex===speakingWords.length-1?'Finish Practice ✨':'Next Word →'}</button><button class="btn secondary" onclick="skipSpeaking()">Skip</button></div></div>`;
+}
+function markSaidWord(){speakingWordDone=true;renderSpeakingPractice();}
+function markSaidSentence(){speakingSentenceDone=true;renderSpeakingPractice();}
+function nextSpeakingWord(){if(!speakingWordDone||!speakingSentenceDone)return;speakingIndex++;speakingWordDone=false;speakingSentenceDone=false;renderSpeakingPractice();}
+function skipSpeaking(){speakingIndex=speakingWords.length;renderSpeakingPractice();}
+function daysBetween(a,b){return Math.floor((new Date(b+'T00:00:00')-new Date(a+'T00:00:00'))/86400000);}
+function dueWords(){return words.filter(w=>daysBetween(w.lastReviewed||w.dateAdded||todayISO(),todayISO())>=5);}
+function daysUntilNextReview(){let candidates=words.map(w=>5-daysBetween(w.lastReviewed||w.dateAdded||todayISO(),todayISO())).filter(n=>n>0);return candidates.length?Math.min(...candidates):5;}
+function makeQuiz(){
+ const todays=todayBatch();
+ const due=dueWords().filter(w=>!todays.includes(w));
+ const take=(a,n)=>a.slice().sort(()=>Math.random()-.5).slice(0,n);
+ const dailySelected=take(todays,5);
+ const reviewSelected=take(due,5);
+ let selected=[...dailySelected,...reviewSelected];
+ const repeatPool=dailySelected.length?dailySelected:(reviewSelected.length?reviewSelected:latestBatch());
+ while(selected.length<10&&repeatPool.length)selected.push(repeatPool[selected.length%repeatPool.length]);
+ selected=selected.slice(0,10);
+ quizWords=[...new Set(selected)];quizReviewWords=quizWords.filter(w=>reviewSelected.includes(w));
+ const pool=quizWords.length?quizWords:latestBatch();
+ const shuffled=take(pool,Math.min(pool.length,10));
+ const wordQs=take(pool,3).map(w=>({type:'speakword',word:w}));
+ const sentenceQs=take(pool.filter(w=>w.sentence),2).map(w=>({type:'speaksentence',word:w,sentence:w.sentence}));
+ const readingQs=take(pool.filter(w=>w.sentence),5).map(w=>({type:'blank',word:w,sentence:w.sentence,options:readingOptions(w,pool)}));
+ let starWord=todays.find(w=>w.core)||latestBatch().find(w=>w.core);
+ let spellingQs=starWord?[{type:'spelling',word:starWord}]:[];
+ let result=[...wordQs,...sentenceQs,...readingQs,...spellingQs];
+ while(result.length<10){let w=pool[result.length%pool.length];result.push({type:'blank',word:w,sentence:w.sentence,options:readingOptions(w,pool)});}
+ return result.sort(()=>Math.random()-.5);
+}
+function readingOptions(correct,pool){
+ let choices=[correct.word,...pool.filter(w=>w.word!==correct.word).map(w=>w.word)];
+ while(choices.length<4)choices.push(['whisper','stumble','glance','tremble'][choices.length%4]);
+ return choices.slice(0,4).sort(()=>Math.random()-.5);
+}
+function startQuiz(){quiz=makeQuiz();idx=0;answers=[];showPage("quiz");renderQuestion();}
+function blankSentence(sentence,word){
+ let target=word.blankAnswer||word.word;
+ let re=new RegExp(target,"i");
+ if(re.test(sentence))return esc(sentence).replace(re,"_____");
+ return esc(sentence).replace(new RegExp(word.word,"i"),"_____");
+}
+function distractors(correct){
+ let pool=words.filter(w=>w.word!==correct.word).map(w=>w.meaning);
+ while(pool.length<3)pool.push(["모르겠어요","아주 빠른","작은"][pool.length%3]);
+ return [correct.meaning,...pool.slice(0,3)].sort(()=>Math.random()-.5);
+}
+function renderQuestion(){
+ currentChoice=null;answered=false;
+ const q=quiz[idx], area=document.getElementById("quizArea");
+ let pct=(idx/quiz.length)*100;
+ let html=`<div class="sub">Question ${idx+1} / ${quiz.length}</div><div class="progress"><div style="width:${pct}%"></div></div>`;
+ if(q.type==='speakword'){
+  html+=`<div class="quiz-question">🗣️ Word Speaking</div><p style="text-align:center;font-size:clamp(25px,6vw,36px);font-weight:800;color:#4b3d78">${esc(q.word.meaning)}</p><p class="sub" style="text-align:center">Say the English word aloud.</p><div class="speak-controls"><button class="btn primary" onclick="recognizeQuizSpeech('word')">🎤 Speak</button><button class="btn secondary" onclick="showSpeakSelfCheck()">Self-check</button></div><div id="speakFeedback" class="speak-status"></div><div id="speakSelfCheck" class="hidden"><p style="text-align:center">Did you say the correct word?</p><div class="actions" style="justify-content:center"><button class="btn primary" onclick="submitAnswer(true)">Yes, I got it!</button><button class="btn secondary" onclick="submitAnswer(false)">Not yet</button></div></div>`;
+ }else if(q.type==='speaksentence'){
+  const target=q.word.blankAnswer||q.word.word;
+  const display=esc(q.sentence).replace(new RegExp(target,'i'),'□□□□');
+  html+=`<div class="quiz-question">🗣️ Sentence Speaking</div><div class="quote" style="font-size:20px">${display}</div><p style="text-align:center;font-size:17px;color:#6c5a8e">${esc(q.word.sentenceMeaning||"문장 해석이 아직 입력되지 않았어요. Word Book에서 추가해 주세요.")}</p><p class="sub" style="text-align:center">Say the complete English sentence, including the missing word.</p><div class="speak-controls"><button class="btn primary" onclick="recognizeQuizSpeech('sentence')">🎤 Speak</button><button class="btn secondary" onclick="showSpeakSelfCheck()">Self-check</button></div><div id="speakFeedback" class="speak-status"></div><div id="speakSelfCheck" class="hidden"><p style="text-align:center">Did you say the complete sentence?</p><div class="actions" style="justify-content:center"><button class="btn primary" onclick="submitAnswer(true)">Yes, I got it!</button><button class="btn secondary" onclick="submitAnswer(false)">Not yet</button></div></div>`;
+ }else if(q.type==='spelling'){
+  html+=`<div class="quiz-question">⭐ Star Word Spelling</div><p style="text-align:center;font-size:clamp(25px,6vw,36px);font-weight:800;color:#4b3d78">${esc(q.word.meaning)}</p><p class="sub" style="text-align:center">Type the English spelling of your Star Word.</p><div class="actions" style="justify-content:center"><input id="spellInput" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Type the word" style="max-width:320px;text-align:center;font-size:22px"><button class="btn primary" onclick="submitSpelling()">Check</button></div>`;
+ }else{
+  const display=blankSentence(q.sentence,q.word);
+  html+=`<div class="quiz-question">📖 Reading Quiz</div><div class="quote" style="font-size:20px">${display}</div><p class="sub" style="text-align:center">Choose the word that best completes the sentence.</p><div class="options">${q.options.map((o,i)=>`<button class="option" onclick="chooseText(${i})">${esc(o)}</button>`).join('')}</div>`;
+ }
+ area.innerHTML=html;
+}
+function showSpeakSelfCheck(){const el=document.getElementById('speakSelfCheck');if(el)el.classList.remove('hidden');}
+function normalizeSpeech(s){return String(s||'').toLowerCase().replace(/[^a-z]/g,'').trim();}
+function recognizeQuizSpeech(kind){
+ const q=quiz[idx];
+ const feedback=document.getElementById('speakFeedback');
+ if(!('SpeechRecognition' in window)&&!('webkitSpeechRecognition' in window)){feedback.innerHTML='Speech recognition is not supported in this browser. Try Chrome on Android, allow microphone access, and make sure the app is opened over HTTPS. You can still use Self-check.';showSpeakSelfCheck();return;}
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;const rec=new SR();rec.lang='en-GB';rec.continuous=false;rec.interimResults=false;
+ feedback.textContent='Listening... Speak now!';
+ rec.onresult=e=>{
+  const said=e.results[0][0].transcript;
+  const expected=kind==='word'?q.word.word:(q.sentence.replace(new RegExp(q.word.word,'i'),q.word.blankAnswer||q.word.word));
+  const normSaid=normalizeSpeech(said),normExpected=normalizeSpeech(expected);
+  const ok=kind==='word'?normSaid===normExpected:(normSaid===normExpected||normSaid.includes(normExpected)||normExpected.includes(normSaid));
+  feedback.innerHTML=`<div style="margin-top:8px;padding:12px;border-radius:12px;background:#f4f0fb"><div><strong>🎤 You said:</strong> ${esc(said||'(no speech detected)')}</div><div style="margin-top:8px"><strong>✅ Answer:</strong> ${esc(expected)}</div><div style="margin-top:8px;font-weight:700;color:${ok?'#27834a':'#b45a37'}">${ok?'✨ Looks correct! Compare the two above.':'Compare your speech with the answer above and try again.'}</div></div>`;
+  showSpeakSelfCheck();
+ };
+ rec.onerror=e=>{let msg=e.error==='not-allowed'?'Microphone permission was denied. Please allow microphone access in your tablet browser settings.':e.error==='audio-capture'?'No microphone was detected.':'Speech recognition could not hear clearly. Try again.';feedback.textContent=msg;showSpeakSelfCheck();};
+ rec.onend=()=>{};
+ try{rec.start();}catch(e){feedback.textContent='Could not start listening. Check microphone permission and try again.';showSpeakSelfCheck();}
+}
+function chooseOption(btn,i){if(answered)return;document.querySelectorAll(".option").forEach(b=>b.classList.remove("selected"));btn.classList.add("selected");currentChoice=quiz[idx].options[i];submitAnswer(currentChoice);}
+function chooseText(i){if(answered)return;currentChoice=quiz[idx].options[i];submitAnswer(currentChoice);}
+function submitSpelling(){if(answered)return;let v=document.getElementById("spellInput").value.trim();submitAnswer(v);}
+function submitAnswer(value){
+ const q=quiz[idx];answered=true;
+ let correct=q.type==='blank'?value===q.word.word:(q.type==='spelling'?String(value||'').trim().toLowerCase()===q.word.word.toLowerCase():value===true);
+ answers.push({correct,word:q.word.word,type:q.type,given:value});
+ let area=document.getElementById("quizArea");
+ let feedback=`<div class="feedback ${correct?'ok':'no'}">${correct?'✨ Correct! Great job!':'Not quite!'}</div>`;
+ if(q.type==='blank')feedback+=`<p style="text-align:center">Answer: <b>${esc(q.word.word)}</b></p><div class="quote">${esc(q.sentence)}</div>`;
+ if(q.type==='speakword')feedback+=`<p class="sub" style="text-align:center">Answer: <b>${esc(q.word.word)}</b></p>`;
+ if(q.type==='spelling')feedback+=`<p class="sub" style="text-align:center">Correct spelling: <b>${esc(q.word.word)}</b></p>`;
+ if(q.type==='speaksentence')feedback+=`<div class="quote">${esc(q.sentence)}</div><p style="text-align:center">${esc(q.word.meaning)}</p>`;
+ feedback+=`<button class="btn primary" onclick="nextQuestion()">${idx===quiz.length-1?'See Results':'Next Question →'}</button>`;
+ area.innerHTML+=feedback;
+}
+function nextQuestion(){idx++;if(idx>=quiz.length)finishQuiz();else renderQuestion();}
+function finishQuiz(){
+ let correct=answers.filter(a=>a.correct).length,score=Math.round(correct/answers.length*100);quizReviewWords.forEach(w=>w.lastReviewed=todayISO());
+ let date=new Date().toLocaleDateString("ko-KR");
+ records.unshift({score,correct,total:answers.length,date,answers});
+ const characters=[{name:"Harry Potter",emoji:"⚡",message:"Brilliant! You’re ready for your next adventure!"},{name:"Hermione Granger",emoji:"📚",message:"Excellent work! Your memory and effort are impressive!"},{name:"Ron Weasley",emoji:"🧡",message:"Wicked! You did great—let’s celebrate!"},{name:"Albus Dumbledore",emoji:"🧙",message:"It is our choices and efforts that make us stronger. Well done!"},{name:"Hagrid",emoji:"🐾",message:"That’s a cracking good job! Proud of ya!"},{name:"Luna Lovegood",emoji:"🌙",message:"Wonderful! Keep your curious mind shining!"}];
+ let charIndex=Number(localStorage.getItem("hpCongratsIndex")||0);let celebrate=characters[charIndex%characters.length];if(score>=80)localStorage.setItem("hpCongratsIndex",String((charIndex+1)%characters.length));
+ saveData();
+ document.getElementById("quizArea").innerHTML=`<div style="text-align:center;padding:20px"><div style="font-size:52px">${score>=80?celebrate.emoji:(score===100?'🏆':'✨')}</div><h2>Challenge Complete!</h2><div style="font-size:38px;font-weight:900;color:#5b4c91">${score}%</div><p>You got ${correct} out of ${answers.length} correct!</p>${score>=80?`<div class="panel" style="background:linear-gradient(140deg,#f9f4ff,#fff8e5);border:2px solid #d9aa48"><h2>🎉 Congratulations!</h2><h3>${celebrate.name}</h3><p style="font-size:17px">${celebrate.message}</p></div>`:`<p>Keep practicing—your next magical achievement is waiting!</p>`}<div class="panel" style="text-align:left"><h3>Review These Words</h3>${answers.filter(a=>!a.correct).map(a=>`<p>🔁 <b>${esc(a.word)}</b> — try again next time!</p>`).join("")||"<p>Perfect! All answers correct 🎉</p>"}</div><button class="btn primary" onclick="showPage('home')">Back Home</button><button class="btn secondary" onclick="startQuiz()">Try Again</button></div>`;
+ renderHome();
+}
+function renderRecords(){
+ const el=document.getElementById("records");
+ if(!records.length){el.innerHTML='<p class="sub">아직 퀴즈 기록이 없습니다.</p>';return;}
+ el.innerHTML=records.map((r,i)=>`<div class="word-card" style="margin:9px 0"><div><b>${esc(r.date)}</b> <span class="pill">${r.score}%</span></div><div class="sub">${r.correct}/${r.total} correct</div>${r.answers.filter(a=>!a.correct).length?`<div>Review: ${r.answers.filter(a=>!a.correct).map(a=>esc(a.word)).join(", ")}</div>`:"<div>Perfect run! 🎉</div>"}</div>`).join("");
+}
+function clearRecords(){if(confirm("모든 학습 기록을 삭제할까요?")){records=[];saveData();renderRecords();renderHome();}}
+saveData();renderHome();initializeCloudSync();
+</script>
+</body>
+</html>
