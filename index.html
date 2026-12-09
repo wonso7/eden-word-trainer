@@ -217,13 +217,16 @@ function todayBatch(){
  return todayWords.length>=5?todayWords.slice(-5):latestBatch();
 }
 function getLearningBatches(){
- const groups=[]; const tagged=new Map(); let legacy=[];
+ // Only batches explicitly created through "Add 5 Words" belong to the
+ // current learning cycle. Older starter/imported words without batchId are
+ // archived Word Book entries and must never enter daily quizzes or reviews.
+ const tagged=new Map();
  words.forEach(w=>{
-  if(w.batchId){if(!tagged.has(w.batchId)){const g=[];tagged.set(w.batchId,g);groups.push(g);}tagged.get(w.batchId).push(w);}
-  else legacy.push(w);
+  if(!w.batchId)return;
+  if(!tagged.has(w.batchId))tagged.set(w.batchId,[]);
+  tagged.get(w.batchId).push(w);
  });
- if(legacy.length){const legacyGroups=[];for(let i=0;i<legacy.length;i+=5)legacyGroups.push(legacy.slice(i,i+5));groups.unshift(...legacyGroups);}
- return groups.filter(g=>g.length);
+ return Array.from(tagged.values()).filter(g=>g.length===5);
 }
 function getStudyCycle(){
  const batches=getLearningBatches(); const count=batches.length;
@@ -242,7 +245,7 @@ function getStudyCycle(){
    return {isReview:true,isBigDay:big,words:selected,label:big?'BIG DAY':'5-Day Review',message:big?'🏆 BIG DAY예요! 지난 10일 동안 배운 단어를 모두 복습하는 날이에요. 마법 실력을 보여주세요! ✨':'🔁 오늘은 지난 5일 동안 배운 단어들을 복습하는 날이에요! 기억력 마법을 보여줄 시간! 🪄'};
   }
  }
- const current=batches.length?batches[batches.length-1]:words.slice(-5);
+ const current=batches.length?batches[batches.length-1]:words.filter(w=>w.batchId).slice(-5);
  return {isReview:false,isBigDay:false,words:current,label:`Day ${count||1}`,message:''};
 }
 function startSpeakingPractice(){activeStudyInfo=getStudyCycle();speakingWords=activeStudyInfo.words.slice();speakingIndex=0;speakingWordDone=false;speakingSentenceDone=false;showPage("speaking");renderSpeakingPractice();}
