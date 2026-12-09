@@ -123,7 +123,7 @@ async function cloudLoad(){
 async function cloudSave(){
  if(cloudSyncBusy)return;cloudSyncBusy=true;
  try{
-  const payload={words,records,congratsIndex:localStorage.getItem('hpCongratsIndex')||'0',savedAt:new Date().toISOString()};
+  const payload={words,records,congratsIndex:localStorage.getItem('hpCongratsIndex')||'0',reviewStage:localStorage.getItem('hpReviewStage')||'',savedAt:new Date().toISOString()};
   const rows=await cloudLoad();
   let response;
   if(rows.length){response=await fetch(`${SUPABASE_URL}/rest/v1/${CLOUD_TABLE}?id=eq.${CLOUD_ROW_ID}`,{method:'PATCH',headers:cloudHeaders({'Prefer':'return=minimal'}),body:JSON.stringify({data:payload})});}
@@ -141,7 +141,7 @@ async function initializeCloudSync(){
   if(rows.length&&rows[0].data&&Array.isArray(rows[0].data.words)){
    const cloud=rows[0].data;
    words=cloud.words;records=Array.isArray(cloud.records)?cloud.records:[];
-   localStorage.setItem('hpCongratsIndex',String(cloud.congratsIndex||'0'));
+   localStorage.setItem('hpCongratsIndex',String(cloud.congratsIndex||'0'));reviewStage=cloud.reviewStage||'';localStorage.setItem('hpReviewStage',reviewStage);
    localStorage.setItem('hpWords',JSON.stringify(words));localStorage.setItem('hpRecords',JSON.stringify(records));
    setSyncStatus('☁️ Cloud data loaded · '+words.length+' words','ok');
   }else{
@@ -155,6 +155,8 @@ async function initializeCloudSync(){
 const todayISO=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;};
 words.forEach(w=>{if(!w.dateAdded)w.dateAdded=todayISO();if(!w.lastReviewed)w.lastReviewed=w.dateAdded;});
 let quiz=[],idx=0,answers=[],currentChoice=null,answered=false,speakingIndex=0,speakingWordDone=false,speakingSentenceDone=false,quizWords=[],quizReviewWords=[],speakingWords=[];
+let activeStudyInfo=null;
+let reviewStage=localStorage.getItem('hpReviewStage')||'';
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function saveData(){localStorage.setItem("hpWords",JSON.stringify(words));localStorage.setItem("hpRecords",JSON.stringify(records));scheduleCloudSave();}
 function showPage(id){document.querySelectorAll(".page").forEach(p=>p.classList.toggle("hidden",p.id!==id));document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===id));if(id==="home")renderHome();if(id==="words")renderEditor();if(id==="results")renderRecords();}
@@ -171,7 +173,8 @@ function speakWord(i){
 function renderHome(){
  document.getElementById("homeWords").innerHTML=words.slice(-5).map(w=>`<div class="word-card"><div class="word">${esc(w.word)} ${w.core?'<span class="star">⭐</span>':''}</div><div class="sub">${esc(w.meaning)}</div><div class="actions"><button class="btn secondary" onclick="speakWord(${words.indexOf(w)})">🔊 Listen</button></div></div>`).join("");
  let total=records.length,avg=total?Math.round(records.reduce((s,r)=>s+r.score,0)/total):0;
- document.getElementById("homeStats").innerHTML=`퀴즈 완료: <b>${total}</b>회 · 평균 점수: <b>${avg}%</b> · ${total?`최근 기록: ${records[0].score}% (${records[0].date})`:"아직 기록이 없어요. 첫 퀴즈를 시작해 보세요!"}<div class="review-note" style="margin-top:12px">${dueWords().length?`🔁 복습할 단어 ${dueWords().length}개가 준비됐어요!`:`📅 단어는 5일마다 복습 대상으로 올라와요. 다음 복습까지 ${daysUntilNextReview()}일 남았어요.`}</div>`;
+ const study=getStudyCycle();activeStudyInfo=study;
+ document.getElementById("homeStats").innerHTML=`퀴즈 완료: <b>${total}</b>회 · 평균 점수: <b>${avg}%</b> · ${total?`최근 기록: ${records[0].score}% (${records[0].date})`:"아직 기록이 없어요. 첫 퀴즈를 시작해 보세요!"}<div class="review-note" style="margin-top:12px">${study.isReview?study.message:`📚 ${study.label} — 오늘은 새 단어 5개를 공부하는 날이에요!`}</div>`;
 }
 function renderEditor(){
  document.getElementById("wordEditor").innerHTML=words.map((w,i)=>`<div class="word-card" style="margin:10px 0"><h3>${i+1}. ${esc(w.word)} ${w.core?'⭐':''} <span class="pill">${esc(w.dateAdded||'')}</span></h3><label>Word</label><input id="w${i}" value="${esc(w.word)}"><label>Meaning (Korean)</label><input id="m${i}" value="${esc(w.meaning)}"><label>Example sentence (Speaking Practice에서 사용)</label><textarea id="s${i}">${esc(w.sentence)}</textarea><label>Sentence meaning (Korean)</label><textarea id="sm${i}" placeholder="문장 전체의 한글 해석">${esc(w.sentenceMeaning||"")}</textarea><label>Part of speech</label><input id="p${i}" value="${esc(w.pos)}"><label><input type="radio" name="core" value="${i}" ${w.core?'checked':''} style="width:auto"> Set as Star Word</label><div class="actions"><button class="btn secondary" onclick="saveSingleWord(${i})">Save This Word</button></div></div>`).join("");
@@ -213,7 +216,30 @@ function todayBatch(){
  const todayWords=words.filter(w=>w.dateAdded===todayISO());
  return todayWords.length>=5?todayWords.slice(-5):latestBatch();
 }
-function startSpeakingPractice(){speakingWords=latestBatch();speakingIndex=0;speakingWordDone=false;speakingSentenceDone=false;showPage("speaking");renderSpeakingPractice();}
+function getLearningBatches(){
+ const groups=[]; const tagged=new Map(); let legacy=[];
+ words.forEach(w=>{
+  if(w.batchId){if(!tagged.has(w.batchId)){const g=[];tagged.set(w.batchId,g);groups.push(g);}tagged.get(w.batchId).push(w);}
+  else legacy.push(w);
+ });
+ if(legacy.length){const legacyGroups=[];for(let i=0;i<legacy.length;i+=5)legacyGroups.push(legacy.slice(i,i+5));groups.unshift(...legacyGroups);}
+ return groups.filter(g=>g.length);
+}
+function getStudyCycle(){
+ const batches=getLearningBatches(); const count=batches.length;
+ if(count>0 && count%5===0){
+  const stageForCount=reviewStage.startsWith(count+':')?reviewStage.split(':')[1]:'';
+  const big=count%10===0 && stageForCount==='5done';
+  const alreadyDone=stageForCount==='10done' || (count%10!==0 && stageForCount==='5done');
+  if(!alreadyDone){
+   const span=big?10:5; const selected=batches.slice(-span).flat();
+   return {isReview:true,isBigDay:big,words:selected,label:big?'BIG DAY':'5-Day Review',message:big?'🏆 BIG DAY예요! 지난 10일 동안 배운 단어를 모두 복습하는 날이에요. 마법 실력을 보여주세요! ✨':'🔁 오늘은 지난 5일 동안 배운 단어들을 복습하는 날이에요! 기억력 마법을 보여줄 시간! 🪄'};
+  }
+ }
+ const current=batches.length?batches[batches.length-1]:words.slice(-5);
+ return {isReview:false,isBigDay:false,words:current,label:`Day ${count||1}`,message:''};
+}
+function startSpeakingPractice(){activeStudyInfo=getStudyCycle();speakingWords=activeStudyInfo.words.slice();speakingIndex=0;speakingWordDone=false;speakingSentenceDone=false;showPage("speaking");renderSpeakingPractice();}
 function renderSpeakingPractice(){
  const area=document.getElementById("speakingArea");
  if(speakingIndex>=speakingWords.length){area.innerHTML=`<div class="speaking-panel panel" style="text-align:center;padding:24px"><div class="speaking-decor">✨ 📚 🪄</div><h2 class="speaking-title">Well done, young wizard!</h2><p>You've practiced all ${speakingWords.length} words!</p><h2 class="speaking-title">Okay, you seem ready! Shall we start the quiz?</h2><button class="btn primary" onclick="startQuiz()">Let's Start! 🎮</button></div>`;return;}
@@ -228,25 +254,18 @@ function markSaidSentence(){speakingSentenceDone=true;renderSpeakingPractice();}
 function nextSpeakingWord(){if(!speakingWordDone||!speakingSentenceDone)return;speakingIndex++;speakingWordDone=false;speakingSentenceDone=false;renderSpeakingPractice();}
 function skipSpeaking(){speakingIndex=speakingWords.length;renderSpeakingPractice();}
 function daysBetween(a,b){return Math.floor((new Date(b+'T00:00:00')-new Date(a+'T00:00:00'))/86400000);}
-function dueWords(){return words.filter(w=>daysBetween(w.lastReviewed||w.dateAdded||todayISO(),todayISO())>=5);}
-function daysUntilNextReview(){let candidates=words.map(w=>5-daysBetween(w.lastReviewed||w.dateAdded||todayISO(),todayISO())).filter(n=>n>0);return candidates.length?Math.min(...candidates):5;}
+function dueWords(){return getStudyCycle().isReview?getStudyCycle().words:[];}
+function daysUntilNextReview(){const n=getLearningBatches().length%5;return n===0?5:5-n;}
 function makeQuiz(){
- const todays=todayBatch();
- const due=dueWords().filter(w=>!todays.includes(w));
+ const study=getStudyCycle();activeStudyInfo=study;
  const take=(a,n)=>a.slice().sort(()=>Math.random()-.5).slice(0,n);
- const dailySelected=take(todays,5);
- const reviewSelected=take(due,5);
- let selected=[...dailySelected,...reviewSelected];
- const repeatPool=dailySelected.length?dailySelected:(reviewSelected.length?reviewSelected:latestBatch());
- while(selected.length<10&&repeatPool.length)selected.push(repeatPool[selected.length%repeatPool.length]);
- selected=selected.slice(0,10);
- quizWords=[...new Set(selected)];quizReviewWords=quizWords.filter(w=>reviewSelected.includes(w));
- const pool=quizWords.length?quizWords:latestBatch();
+ const pool=study.words.length?study.words:latestBatch();
+ quizWords=pool.slice();quizReviewWords=study.isReview?pool.slice():[];
  const shuffled=take(pool,Math.min(pool.length,10));
  const wordQs=take(pool,3).map(w=>({type:'speakword',word:w}));
  const sentenceQs=take(pool.filter(w=>w.sentence),2).map(w=>({type:'speaksentence',word:w,sentence:w.sentence}));
  const readingQs=take(pool.filter(w=>w.sentence),5).map(w=>({type:'blank',word:w,sentence:w.sentence,options:readingOptions(w,pool)}));
- let starWord=todays.find(w=>w.core)||latestBatch().find(w=>w.core);
+ let starWord=pool.find(w=>w.core)||pool[0];
  let spellingQs=starWord?[{type:'spelling',word:starWord}]:[];
  let result=[...wordQs,...sentenceQs,...readingQs,...spellingQs];
  while(result.length<10){let w=pool[result.length%pool.length];result.push({type:'blank',word:w,sentence:w.sentence,options:readingOptions(w,pool)});}
@@ -257,7 +276,7 @@ function readingOptions(correct,pool){
  while(choices.length<4)choices.push(['whisper','stumble','glance','tremble'][choices.length%4]);
  return choices.slice(0,4).sort(()=>Math.random()-.5);
 }
-function startQuiz(){quiz=makeQuiz();idx=0;answers=[];showPage("quiz");renderQuestion();}
+function startQuiz(){quiz=makeQuiz();idx=0;answers=[];showPage('quiz');const heading=document.querySelector('#quiz .panel h2');if(heading)heading.textContent=activeStudyInfo?.isReview?(activeStudyInfo.isBigDay?'🏆 BIG DAY — 10-Day Review':'🔁 5-Day Review'):'🎮 Today Quiz';renderQuestion();}
 function blankSentence(sentence,word){
  let target=word.blankAnswer||word.word;
  let re=new RegExp(target,"i");
@@ -326,7 +345,7 @@ function submitAnswer(value){
 }
 function nextQuestion(){idx++;if(idx>=quiz.length)finishQuiz();else renderQuestion();}
 function finishQuiz(){
- let correct=answers.filter(a=>a.correct).length,score=Math.round(correct/answers.length*100);quizReviewWords.forEach(w=>w.lastReviewed=todayISO());
+ let correct=answers.filter(a=>a.correct).length,score=Math.round(correct/answers.length*100);quizReviewWords.forEach(w=>w.lastReviewed=todayISO());if(activeStudyInfo?.isReview){const n=getLearningBatches().length;reviewStage=n+':'+(activeStudyInfo.isBigDay?'10done':'5done');localStorage.setItem('hpReviewStage',reviewStage);}
  let date=new Date().toLocaleDateString("ko-KR");
  records.unshift({score,correct,total:answers.length,date,answers});
  const characters=[{name:"Harry Potter",emoji:"⚡",message:"Brilliant! You’re ready for your next adventure!"},{name:"Hermione Granger",emoji:"📚",message:"Excellent work! Your memory and effort are impressive!"},{name:"Ron Weasley",emoji:"🧡",message:"Wicked! You did great—let’s celebrate!"},{name:"Albus Dumbledore",emoji:"🧙",message:"It is our choices and efforts that make us stronger. Well done!"},{name:"Hagrid",emoji:"🐾",message:"That’s a cracking good job! Proud of ya!"},{name:"Luna Lovegood",emoji:"🌙",message:"Wonderful! Keep your curious mind shining!"}];
