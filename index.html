@@ -227,12 +227,18 @@ function getLearningBatches(){
 }
 function getStudyCycle(){
  const batches=getLearningBatches(); const count=batches.length;
+ // A review day starts on the calendar day AFTER the fifth/tenth learning batch was added.
+ // Never mix older words into a normal learning day, including the day a new batch is entered.
  if(count>0 && count%5===0){
+  const latestBatch=batches[batches.length-1]||[];
+  const lastBatchDate=latestBatch.map(w=>w.dateAdded||'').filter(Boolean).sort().slice(-1)[0]||'';
+  const isNextCalendarDay=!!lastBatchDate && daysBetween(lastBatchDate,todayISO())>=1;
   const stageForCount=reviewStage.startsWith(count+':')?reviewStage.split(':')[1]:'';
-  const big=count%10===0 && stageForCount==='5done';
-  const alreadyDone=stageForCount==='10done' || (count%10!==0 && stageForCount==='5done');
-  if(!alreadyDone){
-   const span=big?10:5; const selected=batches.slice(-span).flat();
+  const alreadyDone=['done','5done','10done'].includes(stageForCount);
+  if(isNextCalendarDay && !alreadyDone){
+   const big=count%10===0;
+   const span=big?10:5;
+   const selected=batches.slice(-span).flat();
    return {isReview:true,isBigDay:big,words:selected,label:big?'BIG DAY':'5-Day Review',message:big?'🏆 BIG DAY예요! 지난 10일 동안 배운 단어를 모두 복습하는 날이에요. 마법 실력을 보여주세요! ✨':'🔁 오늘은 지난 5일 동안 배운 단어들을 복습하는 날이에요! 기억력 마법을 보여줄 시간! 🪄'};
   }
  }
@@ -345,7 +351,7 @@ function submitAnswer(value){
 }
 function nextQuestion(){idx++;if(idx>=quiz.length)finishQuiz();else renderQuestion();}
 function finishQuiz(){
- let correct=answers.filter(a=>a.correct).length,score=Math.round(correct/answers.length*100);quizReviewWords.forEach(w=>w.lastReviewed=todayISO());if(activeStudyInfo?.isReview){const n=getLearningBatches().length;reviewStage=n+':'+(activeStudyInfo.isBigDay?'10done':'5done');localStorage.setItem('hpReviewStage',reviewStage);}
+ let correct=answers.filter(a=>a.correct).length,score=Math.round(correct/answers.length*100);quizReviewWords.forEach(w=>w.lastReviewed=todayISO());if(activeStudyInfo?.isReview){const n=getLearningBatches().length;reviewStage=n+':done';localStorage.setItem('hpReviewStage',reviewStage);}
  let date=new Date().toLocaleDateString("ko-KR");
  records.unshift({score,correct,total:answers.length,date,answers});
  const characters=[{name:"Harry Potter",emoji:"⚡",message:"Brilliant! You’re ready for your next adventure!"},{name:"Hermione Granger",emoji:"📚",message:"Excellent work! Your memory and effort are impressive!"},{name:"Ron Weasley",emoji:"🧡",message:"Wicked! You did great—let’s celebrate!"},{name:"Albus Dumbledore",emoji:"🧙",message:"It is our choices and efforts that make us stronger. Well done!"},{name:"Hagrid",emoji:"🐾",message:"That’s a cracking good job! Proud of ya!"},{name:"Luna Lovegood",emoji:"🌙",message:"Wonderful! Keep your curious mind shining!"}];
